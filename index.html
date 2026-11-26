@@ -361,6 +361,7 @@
         <span class="arrow">›</span>
       </button>
       <button class="option-btn" id="go-procurement-extra"><span>➕ Экстра заявка<span class="sub">Любая категория, в любой день</span></span><span class="arrow">›</span></button>
+      <button class="option-btn" id="go-prep-request"><span>🧪 Заявка на заготовки<span class="sub">Что приготовить на баре</span></span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-cocktails"><span>🍸 Коктейли — технички</span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-infusions-ref"><span>🫙 Настойки — технички</span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-kitchen"><span>🍳 Кухня<span class="sub">Заготовки, тех.карты блюд, правила хранения</span></span><span class="arrow">›</span></button>
@@ -661,6 +662,40 @@
     <div class="bottom-bar">
       <div class="finish-hint" id="beer-hint">Отметьте по каждой позиции: нужно или не нужно</div>
       <button class="finish-btn" id="beer-submit">🔒 Отправить заявку</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: заявка на заготовки (bar preps / полуфабрикаты) -->
+  <div class="screen" id="screen-prep-request">
+    <div class="top-bar">
+      <div class="back-link" id="back-from-prep-request" style="padding:0 0 10px;">← Назад</div>
+      <div class="top-bar-title">🧪 Заявка на заготовки</div>
+      <div class="top-bar-meta" id="prepreq-meta"></div>
+    </div>
+    <div class="form-body">
+
+      <div class="field-block">
+        <div class="field-label">Бармен</div>
+        <div class="chip-row" id="prepreq-employee-chips"></div>
+        <button class="add-expense-btn" id="prepreq-toggle-extra" type="button" style="margin-top:10px;">+ Дополнительный бармен</button>
+        <div id="prepreq-extra-wrap" style="display:none; margin-top:10px;">
+          <input class="text-input" type="text" id="prepreq-extra-name" placeholder="Имя дополнительного бармена">
+        </div>
+      </div>
+
+      <hr class="section-divider">
+      <div class="section-title">🧪 Заготовки и полуфабрикаты</div>
+      <div id="prepreq-items"></div>
+
+      <div class="field-block" style="margin-top:20px;">
+        <div class="field-label">💬 Комментарий</div>
+        <textarea class="text-input" id="prepreq-comment" rows="2" placeholder="Необязательно" style="resize:vertical;"></textarea>
+      </div>
+
+    </div>
+    <div class="bottom-bar">
+      <div class="finish-hint" id="prepreq-hint">Отметьте по каждой позиции: нужно приготовить или нет</div>
+      <button class="finish-btn" id="prepreq-submit">🔒 Отправить заявку</button>
     </div>
   </div>
 
@@ -10422,6 +10457,90 @@ document.getElementById("herbs-submit").addEventListener("click", () => {
   sendReportToTelegram(text, "request");
 });
 
+/* ---------- PREP REQUEST (заготовки и полуфабрикаты бара) ---------- */
+const PREP_REQUEST_ITEMS = PREP_RECIPES.map(p => p.name);
+let prepReqSelected = new Set();
+let prepReqState = {}; // name -> { notneeded, qty }
+
+function renderPrepReqItems(){
+  const container = document.getElementById("prepreq-items");
+  container.innerHTML = "";
+  PREP_REQUEST_ITEMS.forEach(name => {
+    if (!(name in prepReqState)) prepReqState[name] = { notneeded: false, qty: "" };
+    const state = prepReqState[name];
+    const div = document.createElement("div");
+    div.className = "beer-item";
+    div.innerHTML = `
+      <div class="beer-item-name">${name}</div>
+      <div class="beer-input-row">
+        <input class="beer-qty-input" type="text" placeholder="Количество / примечание" value="${state.qty}" ${state.notneeded ? "disabled" : ""}>
+        <button type="button" class="beer-toggle-btn${state.notneeded ? " active-notneed" : ""}" data-role="notneed">Не нужно</button>
+      </div>
+    `;
+    div.querySelector('[data-role="notneed"]').addEventListener("click", () => {
+      state.notneeded = !state.notneeded;
+      if (state.notneeded) state.qty = "";
+      renderPrepReqItems();
+      refreshPrepReqHint();
+    });
+    div.querySelector(".beer-qty-input").addEventListener("input", e => { state.qty = e.target.value; refreshPrepReqHint(); });
+    container.appendChild(div);
+  });
+}
+
+function prepReqReady(){
+  return getNames(prepReqSelected, "prepreq").length > 0 &&
+    PREP_REQUEST_ITEMS.some(name => prepReqState[name] && !prepReqState[name].notneeded && prepReqState[name].qty.trim().length > 0);
+}
+function refreshPrepReqHint(){
+  const btn = document.getElementById("prepreq-submit");
+  const hint = document.getElementById("prepreq-hint");
+  const ready = prepReqReady();
+  btn.classList.toggle("ready", ready);
+  hint.textContent = ready ? "Готово к отправке" : "Отметьте, какие заготовки нужно приготовить";
+}
+
+document.getElementById("go-prep-request").addEventListener("click", () => {
+  document.getElementById("prepreq-meta").textContent = formatDateRu() + " · " + nowTimeStr();
+  renderPrepReqItems();
+  showScreen("screen-prep-request");
+});
+document.getElementById("back-from-prep-request").addEventListener("click", () => showScreen("screen-root"));
+renderChips("prepreq-employee-chips", prepReqSelected, refreshPrepReqHint);
+setupExtraToggle("prepreq", refreshPrepReqHint);
+
+document.getElementById("prepreq-submit").addEventListener("click", () => {
+  if (!prepReqReady()){
+    const hint = document.getElementById("prepreq-hint");
+    hint.textContent = "Выбери бармена и отметь хотя бы одну заготовку";
+    hint.classList.add("angry");
+    const btn = document.getElementById("prepreq-submit");
+    btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+    return;
+  }
+  const names = getNames(prepReqSelected, "prepreq").join(", ");
+  let text = `rambling :\n🧪 Заявка на заготовки\nДата: ${formatDateRu()}\nБармен: ${names}`;
+  const lines = [];
+  PREP_REQUEST_ITEMS.forEach(name => {
+    const s = prepReqState[name];
+    if (s && !s.notneeded && s.qty.trim().length > 0){
+      lines.push(`— ${name}: ${s.qty}`);
+    }
+  });
+  text += lines.length ? `\n\n${lines.join("\n")}` : "\n\n(ничего не нужно)";
+
+  const comment = document.getElementById("prepreq-comment").value.trim();
+  if (comment){
+    text += `\n\n💬 Комментарий: ${comment}`;
+  }
+
+  document.getElementById("done-badge").textContent = "🧪";
+  document.getElementById("done-title").textContent = "Заявка отправлена";
+  document.getElementById("msg-preview").textContent = text;
+  showScreen("screen-done");
+  sendReportToTelegram(text, "request");
+});
+
 /* ---------- ALCOHOL ORDER ---------- */
 const ALCOHOL_CATEGORIES = [
   { title: "🥃 БУРБОН", items: [
@@ -10452,6 +10571,7 @@ const ALCOHOL_CATEGORIES = [
     { name: "Finlandia Black Currant", supplier: "Андрей" },
     { name: "Koskenkorva", supplier: "Магазин спирт" },
     { name: "Хортица", supplier: "Дато Батуми Трейдинг" },
+    { name: "Водка ваниль", supplier: "Андрей" },
   ]},
   { title: "🥃 ДЖИН", items: [
     { name: "Monkey 47", supplier: "Алкомаркет" },
@@ -10492,6 +10612,7 @@ const ALCOHOL_CATEGORIES = [
     { name: "Ликёр Бузина", supplier: "Сами" },
     { name: "Ликёр Мятный", supplier: "Сами" },
     { name: "Ликёр Личи", supplier: "Сами" },
+    { name: "Blue Curacao", supplier: "Феликс" },
   ]},
   { title: "🍷 ПОРТ / ПРОЧЕЕ", items: [
     { name: "Pedro Ximenez", supplier: "Андрей" },
@@ -10508,6 +10629,7 @@ const ALCOHOL_CATEGORIES = [
   { title: "🥃 ЧАЧА", items: [
     { name: "Чача Хаус", supplier: "Алкомаркет" },
     { name: "Чача копчёная Хаус", supplier: "Алкомаркет" },
+    { name: "Чача дубовая", supplier: "Алкомаркет" },
   ]},
   { title: "🥤 НАПИТКИ", items: [
     { name: "Кола (ящ)", supplier: "Оптовый" },
@@ -10519,6 +10641,7 @@ const ALCOHOL_CATEGORIES = [
   ]},
   { title: "🧊 ПРОЧЕЕ", items: [
     { name: "Сливки", supplier: "Белорусские продукты" },
+    { name: "Арома можжевельник (спрей)", supplier: "" },
   ]},
   { title: "🍊 ПЮРЕ (АГРОБАР)", items: [
     { name: "Маракуйя", supplier: "Агробар" },
@@ -10539,6 +10662,7 @@ const ALCOHOL_CATEGORIES = [
     { name: "Личи", supplier: "Richesa" },
     { name: "Сироп агава", supplier: "Агрохаб" },
     { name: "Сироп каркаде", supplier: "Своё производство" },
+    { name: "Клюквенный сироп", supplier: "Richesa" },
   ]},
   { title: "🍊 ПЮРЕ RICHESA", items: [
     { name: "Персик", supplier: "Richesa" },
@@ -14327,6 +14451,7 @@ const KITCHEN_REQUEST_CATEGORIES = [
     { name: "Розмарин" },
     { name: "Кориандр" },
     { name: "Хлопья перца чили" },
+    { name: "Эссенция ваниль", supplier: "кондитерка" },
   ]},
 ];
 const KITCHEN_REQUEST_ALL_ITEMS = KITCHEN_REQUEST_CATEGORIES.flatMap(c => c.items);
