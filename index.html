@@ -362,6 +362,7 @@
       </button>
       <button class="option-btn" id="go-procurement-extra"><span>➕ Экстра заявка<span class="sub">Любая категория, в любой день</span></span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-prep-request"><span>🧪 Заявка на заготовки<span class="sub">Что приготовить на баре</span></span><span class="arrow">›</span></button>
+      <button class="option-btn" id="go-bar-preps"><span>📖 Заготовки по бару<span class="sub">Все технички заготовок и полуфабрикатов</span></span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-cocktails"><span>🍸 Коктейли — технички</span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-infusions-ref"><span>🫙 Настойки — технички</span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-kitchen"><span>🍳 Кухня<span class="sub">Заготовки, тех.карты блюд, правила хранения</span></span><span class="arrow">›</span></button>
@@ -685,6 +686,9 @@
 
       <hr class="section-divider">
       <div class="section-title">🧪 Заготовки и полуфабрикаты</div>
+      <div class="field-block">
+        <input class="text-input" type="text" id="prepreq-search" placeholder="🔍 Поиск заготовки по названию">
+      </div>
       <div id="prepreq-items"></div>
 
       <div class="field-block" style="margin-top:20px;">
@@ -697,6 +701,29 @@
       <div class="finish-hint" id="prepreq-hint">Отметьте по каждой позиции: нужно приготовить или нет</div>
       <button class="finish-btn" id="prepreq-submit">🔒 Отправить заявку</button>
     </div>
+  </div>
+
+  <!-- SCREEN: заготовки по бару (список техничек) -->
+  <div class="screen" id="screen-bar-preps">
+    <div class="top-bar">
+      <div class="back-link" id="back-from-bar-preps" style="padding:0 0 10px;">← Назад</div>
+      <div class="top-bar-title">📖 Заготовки по бару</div>
+    </div>
+    <div class="form-body">
+      <div class="field-block">
+        <input class="text-input" type="text" id="bar-preps-search" placeholder="🔍 Поиск заготовки по названию">
+      </div>
+      <div id="bar-preps-list"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN: заготовка по бару — детали (техничка) -->
+  <div class="screen" id="screen-bar-prep-detail">
+    <div class="top-bar">
+      <div class="back-link" id="back-from-bar-prep-detail" style="padding:0 0 10px;">← К списку заготовок</div>
+      <div class="top-bar-title" id="bar-prep-detail-title">🧪 Заготовка</div>
+    </div>
+    <div class="form-body" id="bar-prep-detail-body"></div>
   </div>
 
   <!-- SCREEN: herbs order -->
@@ -9927,6 +9954,94 @@ const PREP_RECIPES = [
   ],
   "method": "Собрать всё в одной ёмкости, оставить в холодильнике на 10 часов, профильтровать через супербэг. Хранить в холодильнике.",
   "yield": "1 л"
+},
+{
+  "name": "Лимон с/дж",
+  "ingredients": [
+    {
+      "name": "лимон",
+      "amount": "6 шт"
+    },
+    {
+      "name": "лимонная кислота",
+      "amount": "25 г"
+    },
+    {
+      "name": "яблочная кислота",
+      "amount": "20 г"
+    },
+    {
+      "name": "соль",
+      "amount": "0,5 г"
+    },
+    {
+      "name": "сахар",
+      "amount": "0,5 г"
+    }
+  ],
+  "method": "Снять цедру (без альбедо), выжать сок, добавить остальные ингредиенты, взбить в блендере, процедить.",
+  "yield": "1400 мл"
+},
+{
+  "name": "Лайм с/дж",
+  "ingredients": [
+    {
+      "name": "лайм",
+      "amount": "6 шт"
+    },
+    {
+      "name": "лимонная кислота",
+      "amount": "25 г"
+    },
+    {
+      "name": "яблочная кислота",
+      "amount": "20 г"
+    },
+    {
+      "name": "соль",
+      "amount": "0,5 г"
+    },
+    {
+      "name": "сахар",
+      "amount": "0,5 г"
+    }
+  ],
+  "method": "Снять цедру (без альбедо), выжать сок, добавить остальные ингредиенты, взбить в блендере, процедить.",
+  "yield": "1400 мл"
+},
+{
+  "name": "Лайм сахар",
+  "ingredients": [
+    {
+      "name": "цедра лайма",
+      "amount": "630 г (с 8–10 лаймов)"
+    },
+    {
+      "name": "сахар",
+      "amount": "500 г"
+    },
+    {
+      "name": "вода",
+      "amount": "500 мл"
+    }
+  ],
+  "method": "Цедру натереть, смешать с сахаром и водой, варить на малом огне 60 минут.",
+  "yield": "1000 мл"
+},
+{
+  "name": "Лайм кордиал",
+  "ingredients": [
+    {
+      "name": "лайм сахар",
+      "amount": "400 мл"
+    },
+    {
+      "name": "рлк",
+      "amount": "600 мл"
+    }
+  ],
+  "method": "Смешать.",
+  "yield": "1000 мл"
 }
 ];
 const PREP_BY_NAME = {};
@@ -9936,6 +10051,13 @@ PREP_RECIPES.forEach(p => { PREP_BY_NAME[p.name] = p; });
 // Заполняется вручную по мере добавления заготовок — если ингредиент не найден здесь,
 // он просто показывается обычным текстом, без ссылки на попап.
 const PREP_ALIASES = {
+  "лимон с/дж": "Лимон с/дж",
+  "лайм с/дж": "Лайм с/дж",
+  "сок лимона": "Лимон с/дж",
+  "лимонный сок": "Лимон с/дж",
+  "сок лайма": "Лайм с/дж",
+  "лайм сахар": "Лайм сахар",
+  "лайм кордиал": "Лайм кордиал",
   "smoked tequila": "Копченая текила",
   "домашний вермут": "Домашний вермут",
   "домашний вермут кинза": "Домашний вермут",
@@ -9999,7 +10121,7 @@ function openPrepModal(prepName){
   document.getElementById("prep-modal-title").textContent = `🧪 ${p.name}`;
   let html = `<div class="section-title">Состав</div><div class="sum-card">`;
   p.ingredients.forEach(ing => {
-    html += `<div class="sum-row"><span class="label">${ing.name}</span><span class="value">${ing.amount || "—"}</span></div>`;
+    html += renderIngredientRow(ing);
   });
   html += `</div>`;
   if (p.method){
@@ -10039,6 +10161,81 @@ document.getElementById("prep-modal-backdrop").addEventListener("click", (e) => 
 document.getElementById("cocktail-detail-body").addEventListener("click", (e) => {
   const premixBtn = e.target.closest(".premix-open-btn");
   if (premixBtn){ openPremixModal(premixBtn.dataset.cocktail); return; }
+  const el = e.target.closest(".prep-link");
+  if (el) openPrepModal(el.dataset.prep);
+});
+// Внутри самого попапа заготовки ингредиенты тоже могут быть заготовками
+// (например «Лайм кордиал» собран из «Лайм сахар»+РЛК) — клик по ним открывает
+// техничку этой вложенной заготовки прямо в том же попапе.
+document.getElementById("prep-modal-body").addEventListener("click", (e) => {
+  const el = e.target.closest(".prep-link");
+  if (el) openPrepModal(el.dataset.prep);
+});
+
+/* ---------- ЗАГОТОВКИ ПО БАРУ (справочник техничек, с перекрёстными ссылками) ---------- */
+const BAR_PREPS_SORTED = [...PREP_RECIPES].sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+
+function renderBarPrepsList(filterText){
+  const container = document.getElementById("bar-preps-list");
+  container.innerHTML = "";
+  const variants = searchVariants(filterText);
+  const list = BAR_PREPS_SORTED.filter(p => {
+    if (!variants.length) return true;
+    const nm = normalizeForSearch(p.name);
+    return variants.some(v => nm.includes(v));
+  });
+  if (BAR_PREPS_SORTED.length === 0){
+    container.innerHTML = `<div class="field-hint" style="padding:10px 0;">Техничек пока нет — они появятся здесь по мере добавления.</div>`;
+    return;
+  }
+  if (list.length === 0){
+    container.innerHTML = `<div class="field-hint" style="padding:10px 0;">Ничего не найдено</div>`;
+    return;
+  }
+  list.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "option-btn";
+    btn.style.marginBottom = "10px";
+    btn.innerHTML = `<span>🧪 ${p.name}</span><span class="arrow">›</span>`;
+    btn.addEventListener("click", () => openBarPrepDetail(p.name));
+    container.appendChild(btn);
+  });
+}
+
+function openBarPrepDetail(name){
+  const p = PREP_BY_NAME[name];
+  if (!p) return;
+  document.getElementById("bar-prep-detail-title").textContent = `🧪 ${p.name}`;
+  const body = document.getElementById("bar-prep-detail-body");
+  let html = `<div class="section-title">🧾 Состав</div><div class="sum-card">`;
+  p.ingredients.forEach(ing => {
+    html += renderIngredientRow(ing);
+  });
+  html += `</div>`;
+  if (p.method){
+    html += `<div class="section-title" style="margin-top:22px;">👨‍🍳 Приготовление</div><div class="sum-card"><div class="sum-row"><span class="label">${p.method}</span></div></div>`;
+  } else {
+    html += `<div class="field-hint" style="margin-top:8px;">Описание приготовления пока не добавлено</div>`;
+  }
+  if (p.yield){
+    html += `<div class="field-hint" style="margin-top:8px;">Выход: ${p.yield}</div>`;
+  }
+  body.innerHTML = html;
+  showScreen("screen-bar-prep-detail");
+}
+
+document.getElementById("go-bar-preps").addEventListener("click", () => {
+  document.getElementById("bar-preps-search").value = "";
+  renderBarPrepsList("");
+  showScreen("screen-bar-preps");
+});
+document.getElementById("back-from-bar-preps").addEventListener("click", () => showScreen("screen-root"));
+document.getElementById("back-from-bar-prep-detail").addEventListener("click", () => showScreen("screen-bar-preps"));
+document.getElementById("bar-preps-search").addEventListener("input", e => renderBarPrepsList(e.target.value));
+// Ингредиент внутри техкарты заготовки, который сам является заготовкой, кликабелен —
+// по клику открывается попап (всплывашка) с техничкой этой вложенной заготовки.
+document.getElementById("bar-prep-detail-body").addEventListener("click", (e) => {
   const el = e.target.closest(".prep-link");
   if (el) openPrepModal(el.dataset.prep);
 });
@@ -10462,11 +10659,23 @@ const PREP_REQUEST_ITEMS = PREP_RECIPES.map(p => p.name);
 let prepReqSelected = new Set();
 let prepReqState = {}; // name -> { notneeded, qty }
 
-function renderPrepReqItems(){
+function renderPrepReqItems(filterText){
   const container = document.getElementById("prepreq-items");
   container.innerHTML = "";
   PREP_REQUEST_ITEMS.forEach(name => {
     if (!(name in prepReqState)) prepReqState[name] = { notneeded: false, qty: "" };
+  });
+  const variants = searchVariants(filterText);
+  const list = PREP_REQUEST_ITEMS.filter(name => {
+    if (!variants.length) return true;
+    const nm = normalizeForSearch(name);
+    return variants.some(v => nm.includes(v));
+  });
+  if (list.length === 0){
+    container.innerHTML = `<div class="field-hint" style="padding:10px 0;">Ничего не найдено</div>`;
+    return;
+  }
+  list.forEach(name => {
     const state = prepReqState[name];
     const div = document.createElement("div");
     div.className = "beer-item";
@@ -10480,7 +10689,7 @@ function renderPrepReqItems(){
     div.querySelector('[data-role="notneed"]').addEventListener("click", () => {
       state.notneeded = !state.notneeded;
       if (state.notneeded) state.qty = "";
-      renderPrepReqItems();
+      renderPrepReqItems(document.getElementById("prepreq-search").value);
       refreshPrepReqHint();
     });
     div.querySelector(".beer-qty-input").addEventListener("input", e => { state.qty = e.target.value; refreshPrepReqHint(); });
@@ -10502,10 +10711,12 @@ function refreshPrepReqHint(){
 
 document.getElementById("go-prep-request").addEventListener("click", () => {
   document.getElementById("prepreq-meta").textContent = formatDateRu() + " · " + nowTimeStr();
-  renderPrepReqItems();
+  document.getElementById("prepreq-search").value = "";
+  renderPrepReqItems("");
   showScreen("screen-prep-request");
 });
 document.getElementById("back-from-prep-request").addEventListener("click", () => showScreen("screen-root"));
+document.getElementById("prepreq-search").addEventListener("input", e => renderPrepReqItems(e.target.value));
 renderChips("prepreq-employee-chips", prepReqSelected, refreshPrepReqHint);
 setupExtraToggle("prepreq", refreshPrepReqHint);
 
