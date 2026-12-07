@@ -356,6 +356,7 @@
     <div class="option-list">
       <button class="option-btn" id="go-cash-menu"><span>💰 Открытие/закрытие кассы / взнос</span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-expense-quick"><span>💸 Записать трату</span><span class="arrow">›</span></button>
+      <button class="option-btn" id="go-booking"><span>🪑 Бронь столика<span class="sub">Кто, когда, какой столик</span></span><span class="arrow">›</span></button>
       <button class="option-btn" id="go-procurement">
         <span>🧾 Заявка на закупку<span class="sub" id="procurement-sub" style="display:none;">Доступно по средам и воскресеньям</span></span>
         <span class="arrow">›</span>
@@ -700,6 +701,58 @@
     <div class="bottom-bar">
       <div class="finish-hint" id="prepreq-hint">Отметьте по каждой позиции: нужно приготовить или нет</div>
       <button class="finish-btn" id="prepreq-submit">🔒 Отправить заявку</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: бронь столика -->
+  <div class="screen" id="screen-booking">
+    <div class="top-bar">
+      <div class="back-link" id="back-from-booking" style="padding:0 0 10px;">← Назад</div>
+      <div class="top-bar-title">🪑 Бронь столика</div>
+      <div class="top-bar-meta" id="booking-meta"></div>
+    </div>
+    <div class="form-body">
+
+      <div class="field-block">
+        <div class="field-label">Принял бронь (бармен)</div>
+        <div class="chip-row" id="booking-employee-chips"></div>
+        <button class="add-expense-btn" id="booking-toggle-extra" type="button" style="margin-top:10px;">+ Дополнительный бармен</button>
+        <div id="booking-extra-wrap" style="display:none; margin-top:10px;">
+          <input class="text-input" type="text" id="booking-extra-name" placeholder="Имя дополнительного бармена">
+        </div>
+      </div>
+
+      <hr class="section-divider">
+      <div class="section-title">👤 Гость</div>
+      <div class="field-block">
+        <div class="field-label">Имя</div>
+        <input class="text-input" type="text" id="booking-guest-name" placeholder="Имя гостя">
+      </div>
+      <div class="field-block">
+        <div class="field-label">Номер телефона</div>
+        <input class="text-input" type="tel" id="booking-guest-phone" placeholder="+995 ...">
+      </div>
+
+      <hr class="section-divider">
+      <div class="section-title">📅 Бронь</div>
+      <div class="field-block">
+        <div class="field-label">Дата</div>
+        <input class="text-input" type="date" id="booking-date">
+      </div>
+      <div class="field-block">
+        <div class="field-label">Время</div>
+        <input class="text-input" type="time" id="booking-time">
+      </div>
+
+      <div class="field-block" style="margin-top:10px;">
+        <div class="field-label">💬 Комментарий</div>
+        <textarea class="text-input" id="booking-comment" rows="2" placeholder="Например: какой столик хотят, количество гостей, пожелания" style="resize:vertical;"></textarea>
+      </div>
+
+    </div>
+    <div class="bottom-bar">
+      <div class="finish-hint" id="booking-hint">Заполните имя, телефон, дату и время</div>
+      <button class="finish-btn" id="booking-submit">🔒 Отправить бронь</button>
     </div>
   </div>
 
@@ -10750,6 +10803,91 @@ document.getElementById("prepreq-submit").addEventListener("click", () => {
   document.getElementById("msg-preview").textContent = text;
   showScreen("screen-done");
   sendReportToTelegram(text, "request");
+});
+
+/* ---------- BOOKING (бронь столика) ---------- */
+let bookingSelected = new Set();
+
+function isoToday(){
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function formatDateRuFromISO(iso){
+  if (!iso) return "";
+  const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  const parts = iso.split("-").map(Number);
+  const y = parts[0], m = parts[1], d = parts[2];
+  if (!y || !m || !d) return iso;
+  return `${d} ${months[m-1]} ${y}`;
+}
+
+function bookingReady(){
+  return getNames(bookingSelected, "booking").length > 0 &&
+    document.getElementById("booking-guest-name").value.trim().length > 0 &&
+    document.getElementById("booking-guest-phone").value.trim().length > 0 &&
+    document.getElementById("booking-date").value !== "" &&
+    document.getElementById("booking-time").value !== "";
+}
+function refreshBookingHint(){
+  const btn = document.getElementById("booking-submit");
+  const hint = document.getElementById("booking-hint");
+  const ready = bookingReady();
+  btn.classList.toggle("ready", ready);
+  hint.classList.remove("angry");
+  hint.textContent = ready ? "Готово к отправке" : "Заполните имя, телефон, дату и время";
+}
+
+document.getElementById("go-booking").addEventListener("click", () => {
+  document.getElementById("booking-meta").textContent = formatDateRu() + " · " + nowTimeStr();
+  document.getElementById("booking-guest-name").value = "";
+  document.getElementById("booking-guest-phone").value = "";
+  document.getElementById("booking-date").value = "";
+  document.getElementById("booking-date").min = isoToday();
+  document.getElementById("booking-time").value = "";
+  document.getElementById("booking-comment").value = "";
+  refreshBookingHint();
+  showScreen("screen-booking");
+});
+document.getElementById("back-from-booking").addEventListener("click", () => showScreen("screen-root"));
+renderChips("booking-employee-chips", bookingSelected, refreshBookingHint);
+setupExtraToggle("booking", refreshBookingHint);
+["booking-guest-name","booking-guest-phone","booking-date","booking-time"].forEach(id => {
+  document.getElementById(id).addEventListener("input", refreshBookingHint);
+  document.getElementById(id).addEventListener("change", refreshBookingHint);
+});
+
+document.getElementById("booking-submit").addEventListener("click", () => {
+  if (!bookingReady()){
+    const hint = document.getElementById("booking-hint");
+    hint.textContent = "Выбери бармена и заполни все поля брони (имя, телефон, дата, время)";
+    hint.classList.add("angry");
+    const btn = document.getElementById("booking-submit");
+    btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+    return;
+  }
+  const names = getNames(bookingSelected, "booking").join(", ");
+  const guestName = document.getElementById("booking-guest-name").value.trim();
+  const guestPhone = document.getElementById("booking-guest-phone").value.trim();
+  const dateIso = document.getElementById("booking-date").value;
+  const timeVal = document.getElementById("booking-time").value;
+  const comment = document.getElementById("booking-comment").value.trim();
+
+  let text = `rambling :\n🪑 Новая бронь столика\nПринял: ${names}\n\n👤 Гость: ${guestName}\n📞 Телефон: ${guestPhone}\n📅 Дата брони: ${formatDateRuFromISO(dateIso)}\n🕐 Время брони: ${timeVal}`;
+  if (comment){
+    text += `\n\n💬 Комментарий: ${comment}`;
+  }
+
+  document.getElementById("done-badge").textContent = "🪑";
+  document.getElementById("done-title").textContent = "Бронь отправлена";
+  document.getElementById("msg-preview").textContent = text;
+  showScreen("screen-done");
+  // type:"booking" — пока шлётся как обычное сообщение в чат (топик "Рабочие вопросы"
+  // ещё не настроен в Worker'е). entry передаётся структурированно — когда дойдём до
+  // автонапоминаний (18:00 / за час / за 15 мин), Worker сможет сохранять эти брони
+  // в KV и проверять их по cron, без переделки этого куска кода.
+  sendReportToTelegram(text, "booking", {
+    guestName, guestPhone, date: dateIso, time: timeVal, comment, by: names,
+  });
 });
 
 /* ---------- ALCOHOL ORDER ---------- */
